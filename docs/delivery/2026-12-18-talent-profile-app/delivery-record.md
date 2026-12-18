@@ -1,0 +1,294 @@
+# Delivery Record: 2026-12-18-talent-profile-app
+
+## Summary
+
+- Client: Client (talent management)
+- Work ID: 2026-12-18-talent-profile-app
+- Requested outcome: A React application where users can save talent profiles (name, age, gender, country, city/state, body shape, skin color, cloth measurements).
+- Current stage: Design
+- Current owner: Developer
+- Status: Ready for implementation
+- PR: not created
+- Dev URL: not deployed
+- Last updated: 2026-12-18 19:22 +05:30
+
+## 1. Intake (Delivery Lead)
+
+### Client requirement
+
+Build a React application where a user can save talent information: talent name, age, gender, country, city or state of the country, body shape, skin color, and cloth measurements.
+
+### Problem and desired outcome
+
+The client needs a way to store and manage talent profile data. Success looks like a working React app where a user can create, view, and manage talent records with the listed fields.
+
+### Success measures
+
+- A user can create a talent profile with all listed fields.
+- Saved profiles can be viewed and (assumed) edited/deleted.
+- The app runs locally and deploys to Dev.
+
+### Constraints and assumptions
+
+- Assumption: React + TypeScript frontend; no backend specified yet (data persistence approach is an open question for the Product Owner).
+- Assumption: Single-user or simple app; no auth requirement stated.
+- Constraint: Follow existing repository conventions; deploy only to Dev.
+
+### Blocking questions
+
+- Where should data be stored: browser localStorage, a backend API, or a database? (Product Owner to clarify with client.)
+- Is authentication/user accounts needed, or is this a single shared workspace?
+- Are cloth measurements a fixed set of fields (bust, waist, hips, etc.) or free-form?
+
+## 2. Requirements (Product Owner)
+
+### User stories
+
+- US-1: As a talent manager, I want to add a new talent profile with name, age, gender, country, city/state, body shape, skin color, and cloth measurements, so that I can record talent details in one place.
+- US-2: As a talent manager, I want to see a list of all saved talent profiles, so that I can find a talent quickly.
+- US-3: As a talent manager, I want to view the full details of a talent profile, so that I can review all information about one talent.
+- US-4: As a talent manager, I want to edit an existing talent profile, so that details stay current.
+- US-5: As a talent manager, I want to delete a talent profile (with confirmation), so that I can remove records that are no longer needed.
+- US-6: As a talent manager, I want my saved profiles to persist across browser sessions, so that I do not lose data.
+- US-7: As a talent manager, I want clear validation messages when I enter invalid data, so that records stay accurate.
+
+### Acceptance criteria
+
+- AC-1 (Create): Given the add-talent form, when the user fills all required fields (name, age, gender, country, city/state, body shape, skin color, cloth measurements) and submits, then the profile is saved and appears in the list.
+- AC-2 (Validation - required): Given the add-talent form, when the user submits with a missing required field, then the form is not saved and each missing field shows an inline error message.
+- AC-3 (Validation - age): Given the age field, when the user enters a non-numeric value, a value below 0, or above 120, then an inline error is shown and the profile is not saved.
+- AC-4 (Validation - measurements): Given the cloth measurement fields, when the user enters a negative value or non-numeric text, then an inline error is shown and the profile is not saved.
+- AC-5 (List): Given at least one saved profile, when the user opens the app, then all saved profiles are listed with at least name, age, gender, and country visible.
+- AC-6 (Empty state): Given no saved profiles, when the user opens the app, then an empty-state message is shown instead of an empty list.
+- AC-7 (View): Given a saved profile, when the user opens its details, then all fields including cloth measurements are shown.
+- AC-8 (Edit): Given a saved profile, when the user edits fields and saves, then the updated values are shown in the list and details.
+- AC-9 (Delete): Given a saved profile, when the user deletes it and confirms, then it is removed from the list; when the user cancels the confirmation, nothing changes.
+- AC-10 (Persistence): Given saved profiles, when the browser is refreshed or reopened, then the profiles are still present.
+- AC-11 (Search/filter): Given multiple saved profiles, when the user searches by name or filters by country, then the list shows only matching profiles.
+
+### In scope
+
+- React + TypeScript single-page application.
+- Talent profile CRUD: create, read, update, delete.
+- Fields: name, age, gender, country, city/state, body shape, skin color, cloth measurements (bust/chest, waist, hips, inseam, shoulder — fixed numeric fields in cm).
+- Client-side validation with inline error messages.
+- List view with search by name and filter by country.
+- Persistence in browser localStorage (assumption; see open questions).
+- Responsive layout usable on desktop and mobile browsers.
+
+### Out of scope
+
+- User accounts and authentication.
+- Backend API and database.
+- Photo upload / image storage.
+- Export (CSV/PDF), reporting, and analytics.
+- Multi-language UI.
+- Production deployment (Dev environment only).
+
+### Assumptions and dependencies
+
+- Assumption: Data is stored in browser localStorage; no backend is built in this delivery. If the client needs shared multi-user data, a backend is a follow-up work item.
+- Assumption: Gender is a free-text or small fixed list (e.g., Male, Female, Other, Prefer not to say); client can refine later.
+- Assumption: Cloth measurements are a fixed set of numeric fields in centimeters.
+- Assumption: Country and city/state are free-text inputs in this delivery (no country API dependency).
+- Dependency: Node.js and a React toolchain (Vite) available for local development and Dev deployment.
+
+### Open questions
+
+- Q1 (non-blocking): Should cloth measurements be in cm or inches? Assumed cm for now.
+- Q2 (non-blocking): Is a fixed gender list acceptable, or does the client want free text? Assumed a small fixed list plus "Other".
+- Q3 (non-blocking): Is localStorage persistence acceptable, or does the client need a shared backend? Assumed localStorage; backend is out of scope.
+- Q4 (non-blocking): Should search/filter include body shape or skin color? Assumed name search + country filter only.
+
+## 3. Technical Design (Solution Architect)
+
+### Approach
+
+The smallest design that meets AC-1 to AC-11: a single React + TypeScript single-page application built with Vite, with no backend, no router, and no state library. All talent data lives in browser localStorage behind one small storage module. Business logic (validation, search/filter, CRUD) lives in pure functions and one custom hook, not in components. This keeps the change small, testable, and deployable as static files.
+
+### Components and files
+
+New project scaffolded at the repository root with Vite (`npm create vite@latest . -- --template react-ts`), then:
+
+- `src/types/talent.ts`: `TalentProfile` and `ClothMeasurements` interfaces; `GENDERS` constant list (Male, Female, Other, Prefer not to say).
+- `src/lib/storage.ts`: `loadTalents()`, `saveTalents(talents)`, `createId()` — the only module that touches `localStorage` (key `talent-profiles:v1`). Parses defensively; returns `[]` on corrupt data.
+- `src/lib/validation.ts`: `validateTalentForm(form): Record<string, string>` — required fields (AC-2), age numeric 0–120 (AC-3), measurements numeric and non-negative (AC-4). Pure function, unit-testable.
+- `src/lib/filter.ts`: `filterTalents(talents, query, country)` — case-insensitive name substring match plus country filter (AC-11). Pure function.
+- `src/hooks/useTalents.ts`: state hook wrapping storage — add, update, remove, and persist on every mutation; exposes `talents`, `addTalent`, `updateTalent`, `deleteTalent`.
+- `src/components/TalentForm.tsx`: controlled form for create and edit; inline error messages per field (AC-2, AC-3, AC-4); every input has a `<label>`; submit disabled state not used — validation on submit.
+- `src/components/TalentList.tsx`: list of profiles showing name, age, gender, country (AC-5); empty-state message when none exist (AC-6); search input and country filter dropdown (AC-11); edit/delete buttons per row.
+- `src/components/TalentDetail.tsx`: full detail view including all cloth measurements (AC-7).
+- `src/components/ConfirmDialog.tsx`: simple confirm step for delete (AC-9); cancel leaves data unchanged.
+- `src/App.tsx`: composes the above; view state is a small discriminated union (`list | detail | form`); no router.
+- `src/main.tsx`, `index.html`, Vite config: standard scaffold.
+- Tests: Vitest + React Testing Library (Vitest is Vite's native runner; no extra framework needed).
+
+### Data and API changes
+
+No backend, no API. Client-side data model stored in localStorage under key `talent-profiles:v1`:
+
+```ts
+interface ClothMeasurements {
+  bust: number;      // cm
+  waist: number;      // cm
+  hips: number;       // cm
+  inseam: number;     // cm
+  shoulder: number;   // cm
+}
+
+interface TalentProfile {
+  id: string;              // crypto.randomUUID()
+  name: string;             // required, trimmed, non-empty
+  age: number;              // required, 0–120
+  gender: string;           // required, from GENDERS list
+  country: string;          // required, trimmed, non-empty
+  cityState: string;        // required, trimmed, non-empty
+  bodyShape: string;        // required, free text
+  skinColor: string;        // required, free text
+  measurements: ClothMeasurements; // required, each >= 0
+  createdAt: string;         // ISO timestamp
+  updatedAt: string;         // ISO timestamp
+}
+```
+
+Versioned storage key allows a future migration if the schema changes.
+
+### Security and privacy
+
+- No auth, no secrets, no server — no secrets can leak to client code.
+- All form input is validated at the boundary (`validation.ts`) before it reaches storage; values are trimmed; no `dangerouslySetInnerHTML` anywhere.
+- localStorage data is treated as untrusted on load: `storage.ts` validates shape and falls back to `[]` on corrupt data rather than crashing.
+- Privacy note: talent data (including body measurements) is stored only in the user's own browser; nothing is transmitted. This matches the accepted assumption in section 2.
+
+### Test strategy
+
+Maps to acceptance criteria:
+
+| AC | Test |
+| --- | --- |
+| AC-1 | Unit: `validateTalentForm` accepts a complete form; integration: fill form, submit, profile appears in list |
+| AC-2 | Unit: each required field missing produces an error key; integration: submit empty form shows inline errors, nothing saved |
+| AC-3 | Unit: age non-numeric / -1 / 121 rejected; 0 and 120 accepted |
+| AC-4 | Unit: negative or non-numeric measurement rejected |
+| AC-5 | Integration: list renders name, age, gender, country per row |
+| AC-6 | Integration: empty state message shown with no profiles |
+| AC-7 | Integration: detail view shows all fields including measurements |
+| AC-8 | Integration: edit flow updates list and detail |
+| AC-9 | Integration: delete with confirm removes; cancel keeps |
+| AC-10 | Integration: mutate, re-mount app (fresh storage read), data persists |
+| AC-11 | Unit: `filterTalents` name substring (case-insensitive) and country filter; integration: search box narrows list |
+
+Runner: Vitest + React Testing Library, run via `npm test`. Type check via `tsc --noEmit` (Vite scaffold default). Manual check: responsive layout in a mobile viewport.
+
+### Dev deployment plan
+
+- Branch: `feature/2026-12-18-talent-profile-app` off the default branch.
+- PR to the default branch; CI runs type check, lint, and tests (GitHub Actions `ci.yml` added by the Developer if absent — minimal `npm ci && npm run lint && npm run build && npm test`).
+- Dev deployment: no pipeline exists in this repository yet (README confirms). The Release Engineer must record this as a blocker. Proposed Dev path once a pipeline exists: GitHub Pages via GitHub Actions on merge to the default branch, or a static host. Dev URL recorded in section 7.
+- Smoke checks on Dev: create a profile, reload the browser (persistence), search by name, delete with confirm.
+- Rollback: revert the merge commit; localStorage data is client-side only, so rollback loses nothing server-side.
+
+### Risks and rollback
+
+- Risk: No Dev pipeline exists — Release Engineer will be blocked on Dev deployment. Mitigation: record the exact blocker; local `npm run dev` and `npm run build` serve as interim verification.
+- Risk: localStorage is per-browser and per-device; data is not shared. Mitigation: accepted assumption in section 2; backend is a follow-up work item if the client needs sharing.
+- Risk: localStorage quota (~5 MB) — irrelevant at this scale (text-only profiles), but corrupt/oversized data is handled by defensive parsing.
+- Risk: Schema changes later require migration. Mitigation: versioned storage key (`:v1`) leaves room for a `:v2` migration path.
+- Rollback: single revert of the merge commit restores the previous state; no data migration to undo.
+
+## 4. Implementation (Developer)
+
+### Changes
+
+- <File or area>: <summary>
+
+### Tests added or updated
+
+- <Test file or case>: <what it covers>
+
+### Commands run and results
+
+- `<command>`: <pass, fail, or not run, with a short result>
+
+### PR
+
+- Link: <PR URL or "not created">
+- Base branch: <dev branch or default branch>
+- Head branch: <branch name>
+- Commit SHA: <SHA>
+
+### Known limitations
+
+- <Limitation, or "None">
+
+## 5. Code Review (Code Reviewer)
+
+### Verdict
+
+<Approved, Changes requested, or Blocked>
+
+### Findings
+
+| Severity | File | Issue | Required fix |
+| --- | --- | --- | --- |
+| <Critical/High/Medium/Low> | <path:line> | <problem> | <fix or test> |
+
+### Acceptance criteria check
+
+- AC-1: <Met, not met, or not verified>
+- AC-2: <Met, not met, or not verified>
+
+## 6. QA (QA Engineer)
+
+### Test plan
+
+| Acceptance criterion | Test type | Test or check | Expected result |
+| --- | --- | --- | --- |
+| AC-1 | <Unit/Integration/E2E/Manual> | <test or check> | <expected result> |
+
+### Pre-merge test results
+
+- `<command or check>`: <pass, fail, or not run, with a short result>
+
+### Dev verification results
+
+- <Check>: <pass, fail, or not run, with a short result>
+
+### Defects
+
+| ID | Severity | Steps | Expected | Actual | Owner |
+| --- | --- | --- | --- | --- | --- |
+| <ID> | <Critical/High/Medium/Low> | <steps> | <expected> | <actual> | <agent> |
+
+## 7. Dev Deployment (Release Engineer)
+
+### Pre-deploy checks
+
+- Review approved: <yes/no>
+- QA pre-merge passed: <yes/no>
+- Required checks passed: <yes/no>
+- PR merged: <yes/no>
+
+### Deployment
+
+- Branch: <dev branch>
+- Commit SHA: <SHA>
+- Workflow run: <URL or "not run">
+- Dev URL: <URL or "not available">
+- Time: <YYYY-MM-DD HH:MM timezone>
+
+### Smoke tests
+
+- <Check>: <pass, fail, or not run, with a short result>
+
+### Rollback
+
+<Rollback status or "Not needed".>
+
+## 8. Handoff Log
+
+| Time | From | To | Reason | Status |
+| --- | --- | --- | --- | --- |
+| 2026-12-18 19:14 +05:30 | Delivery Lead | Product Owner | New requirement intake complete; requirements needed | sent |
+| 2026-12-18 19:19 +05:30 | Product Owner | Solution Architect | Requirements complete (7 user stories, 11 ACs); no blocking questions; ready for design | pending |
+| 2026-12-18 19:22 +05:30 | Solution Architect | Developer | Technical design complete; all 11 ACs mapped to tests; ready for implementation | pending |
