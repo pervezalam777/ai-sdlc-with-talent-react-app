@@ -5,12 +5,12 @@
 - Client: Client (talent management)
 - Work ID: 2026-12-18-talent-profile-app
 - Requested outcome: A React application where users can save talent profiles (name, age, gender, country, city/state, body shape, skin color, cloth measurements).
-- Current stage: Design
-- Current owner: Developer
-- Status: Ready for implementation
-- PR: not created
+- Current stage: Implementation
+- Current owner: Code Reviewer
+- Status: Ready for review
+- PR: not created (no remote configured; see section 4)
 - Dev URL: not deployed
-- Last updated: 2026-12-18 19:22 +05:30
+- Last updated: 2026-12-18 19:40 +05:30
 
 ## 1. Intake (Delivery Lead)
 
@@ -200,26 +200,47 @@ Runner: Vitest + React Testing Library, run via `npm test`. Type check via `tsc 
 
 ### Changes
 
-- <File or area>: <summary>
+- `app/`: new Vite + React + TypeScript SPA scaffolded with `npm create vite@latest` (React 19, Vite 8, TypeScript ~7.0, oxlint).
+- `app/src/types/talent.ts`: `TalentProfile`, `ClothMeasurements`, `GENDERS`, measurement field constants and labels.
+- `app/src/lib/storage.ts`: localStorage persistence (key `talent-profiles:v1`) with defensive parsing; corrupt data falls back to `[]`.
+- `app/src/lib/validation.ts`: pure form validation — required fields (AC-2), age 0–120 (AC-3), non-negative numeric measurements (AC-4).
+- `app/src/lib/filter.ts`: case-insensitive name search + country filter (AC-11).
+- `app/src/hooks/useTalents.ts`: state hook; persists to localStorage on every mutation.
+- `app/src/components/TalentForm.tsx`: controlled create/edit form with inline errors, labelled inputs, `aria-invalid`, `role="alert"`.
+- `app/src/components/TalentList.tsx`: table list (name, age, gender, country), empty state, search + country filter, delete confirmation dialog.
+- `app/src/components/TalentDetail.tsx`: full detail view including all measurements.
+- `app/src/App.tsx`: view-state composition (list / detail / form); no router.
+- `.github/workflows/ci.yml`: new CI workflow (typecheck, lint, test, build) — repository had no CI before.
+- Root `.gitignore`: added (node_modules, dist).
 
 ### Tests added or updated
 
-- <Test file or case>: <what it covers>
+- `app/src/__tests__/validation.test.ts`: 8 tests — AC-1, AC-2, AC-3 (incl. boundary ages 0/120), AC-4 (incl. zero).
+- `app/src/__tests__/filter.test.ts`: 5 tests — AC-11 (name substring, country filter, combined, unique countries).
+- `app/src/__tests__/app.test.tsx`: 9 integration tests — AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9 (confirm and cancel), AC-10 (remount persistence), AC-11.
+- `app/src/__tests__/setup.ts`: jest-dom matchers, cleanup, localStorage reset between tests.
 
 ### Commands run and results
 
-- `<command>`: <pass, fail, or not run, with a short result>
+- `npm run typecheck` (`tsc -b --noEmit`): pass
+- `npm run lint` (oxlint): pass
+- `npm test` (vitest run): pass — 22/22 tests in 3 files
+- `npm run build` (`tsc -b && vite build`): pass — dist output 229 kB JS (70.9 kB gzip)
+- Manual responsive check: not run (layout uses CSS grid auto-fit; QA to verify)
 
 ### PR
 
-- Link: <PR URL or "not created">
-- Base branch: <dev branch or default branch>
-- Head branch: <branch name>
-- Commit SHA: <SHA>
+- Link: not created — the local repository had no git remote configured, so the branch cannot be pushed and a PR cannot be opened. Exact blocker: `git remote -v` is empty; no GitHub remote exists for this workspace.
+- Base branch: `main` (no dev branch existed; repository was not a git repo before this work — initialized with `git init -b main` and recorded per process step 3)
+- Head branch: `feature/2026-12-18-talent-profile-app`
+- Commit SHA: `ad93fcd39a367ffe1fc7f2c70461f8f4f2f1e715`
 
 ### Known limitations
 
-- <Limitation, or "None">
+- No remote configured, so no PR and no CI run yet; CI workflow file is committed and will run once a remote exists.
+- localStorage persistence is per-browser only (accepted assumption; backend is out of scope).
+- Country/city are free text; no country API.
+- Measurement units assumed cm (open question Q1).
 
 ## 5. Code Review (Code Reviewer)
 
@@ -292,3 +313,4 @@ Runner: Vitest + React Testing Library, run via `npm test`. Type check via `tsc 
 | 2026-12-18 19:14 +05:30 | Delivery Lead | Product Owner | New requirement intake complete; requirements needed | sent |
 | 2026-12-18 19:19 +05:30 | Product Owner | Solution Architect | Requirements complete (7 user stories, 11 ACs); no blocking questions; ready for design | pending |
 | 2026-12-18 19:22 +05:30 | Solution Architect | Developer | Technical design complete; all 11 ACs mapped to tests; ready for implementation | pending |
+| 2026-12-18 19:40 +05:30 | Developer | Code Reviewer | Implementation complete; 22/22 tests pass; typecheck/lint/build pass; PR blocked by missing git remote | pending |
